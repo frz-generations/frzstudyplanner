@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRZ StudyPlanner – Free exam study plan generator</title>
+<meta name="description" content="Tell FRZ StudyPlanner your subjects, priorities, exams and sleep. Get a day-by-day plan, sync it across devices and export a PDF. Free, from FRZ Edu.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--bg:#f6f5f0;--sf:#fff;--ink:#142033;--mu:#566176;--ln:#dcdfe6;--gr:#0b7a5c;--gi:#fff;--go:#f2b63c;--rd:#b3261e;--h:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;--b:'Figtree','Segoe UI',system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1622;--sf:#172133;--ink:#eef1f7;--mu:#a2adc2;--ln:#2a364d;--gr:#3cc59c;--gi:#07281f;--rd:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--b)}
+:focus-visible{outline:3px solid #1a5fd0;outline-offset:2px;border-radius:6px}
+.w{max-width:860px;margin:0 auto;padding:0 16px 56px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 0}
+.logo{font:800 22px var(--h)}.logo span{background:var(--go);color:#142033;padding:1px 8px;border-radius:6px;margin-left:4px}
+h1{font:800 clamp(28px,6vw,42px)/1.05 var(--h);letter-spacing:-.03em;margin:8px 0}
+h2{font:800 20px var(--h);margin:0 0 10px}
+.mu{color:var(--mu);font-size:14px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+label.f{display:flex;flex-direction:column;gap:3px;font:600 13px var(--b);color:var(--mu);flex:1 1 130px}
+input,select{font:inherit;padding:9px 10px;border:2px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0;width:100%}
+input[type=range]{padding:0;border:0;background:none}
+input[type=radio],input[type=checkbox]{width:auto}
+.b{font:600 15px var(--b);padding:10px 16px;border-radius:10px;border:0;background:var(--gr);color:var(--gi);cursor:pointer}
+.b.alt{background:transparent;border:2px solid var(--ln);color:var(--ink)}.b.sm{padding:6px 10px;font-size:13px}
+.sr{border:1px dashed var(--ln);border-radius:12px;padding:12px;margin-bottom:10px}
+.opt{display:flex;gap:14px;flex-wrap:wrap;margin:2px 0 10px}.opt label{display:flex;gap:6px;align-items:center}
+.warn{background:#fdecea;color:#8a1c14;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+@media(prefers-color-scheme:dark){.warn{background:#3a1d1b;color:#ffb4ab}}
+.ok{background:#e4f4ee;color:#0b5a43;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+@media(prefers-color-scheme:dark){.ok{background:#12372d;color:#8fe3c8}}
+.day{border-left:6px solid var(--ln)}.day.td{border-left-color:var(--go)}
+.day h3{font:800 17px var(--h);margin:0 0 6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.it{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--ln)}
+.it .t{font-variant-numeric:tabular-nums;min-width:48px;font-weight:600}
+.it .g{flex:1}.it.dn .g{text-decoration:line-through;color:var(--mu)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.tag{font:700 12px var(--b);padding:2px 8px;border-radius:99px;background:var(--go);color:#142033}
+.tag.ex{background:var(--rd);color:#fff}
+.bar{height:10px;background:var(--ln);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gr)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--ln)}
+.sc{overflow-x:auto}[hidden]{display:none!important}
+footer{margin-top:24px;font-size:13px;color:var(--mu)}
+</style>
+</head>
+<body>
+<div class="w">
+<header><div class="logo">FRZ<span>StudyPlanner</span></div>
+<div class="row" style="margin:0"><select id="plans" aria-label="Saved plans" style="width:auto"></select><button class="b alt sm" id="newB">New plan</button><button class="b alt sm" id="cloudB">Cloud sync</button></div></header>
+
+<section id="cloud" class="card" hidden>
+<h2>Sync across devices</h2>
+<p class="mu" id="cloudMsg"></p>
+<div class="row"><label class="f">Email<input id="em" type="email" autocomplete="email"></label><label class="f">Passcode (4+ characters)<input id="pw" type="password" autocomplete="current-password"></label></div>
+<div class="row"><button class="b sm" id="login">Sign in and load my plans</button><button class="b alt sm" id="logout" hidden>Sign out</button></div>
+<p class="mu" id="cloudStat" role="status"></p>
+</section>
+
+<section id="setup">
+<h1>Let’s plan your exams.</h1>
+<p class="mu">Answer a few questions. FRZ StudyPlanner builds a day-by-day plan that finishes every chapter before its exam.</p>
+<div class="card"><h2>1. Subjects</h2>
+<p class="mu">Priority: 1 = easy or low, 10 = hardest or most important. Higher priority gets the best study time.</p>
+<div id="subs"></div><button class="b alt" id="addS">+ Add subject</button></div>
+<div class="card"><h2>2. School week</h2>
+<p class="mu">Tell us your school hours. Study starts after you reach home plus a rest buffer. Leave the times empty and a realistic default is used (school 09:00 to 16:30, home about 45 minutes later).</p>
+<div class="row"><label class="f">School starts<input type="time" id="ss"></label><label class="f">School ends<input type="time" id="se"></label><label class="f">You reach home<input type="time" id="hm"></label><label class="f">Rest buffer (min)<input type="number" id="bf" min="0" max="120" value="30"></label></div>
+<h2 style="font-size:16px">Which days are holidays?</h2>
+<div class="opt" id="hol"><label><input type="checkbox" name="hl" value="1"> Mon</label><label><input type="checkbox" name="hl" value="2"> Tue</label><label><input type="checkbox" name="hl" value="3"> Wed</label><label><input type="checkbox" name="hl" value="4"> Thu</label><label><input type="checkbox" name="hl" value="5"> Fri</label><label><input type="checkbox" name="hl" value="6" checked> Sat</label><label><input type="checkbox" name="hl" value="0" checked> Sun</label></div>
+<div class="row"><label class="f">Study hours on a holiday<input type="number" id="hh" min="1" max="12" value="6"></label><label class="f">Break between sessions (min)<input type="number" id="bk" min="5" max="30" value="10"></label></div></div>
+<div class="card"><h2>3. Programs and other commitments</h2><p class="mu">Tuition, sports, family events or anything else. These times stay free and no study is placed on them.</p><div id="evs"></div><button class="b alt" id="addE">+ Add a program</button></div>
+<div class="card"><h2>4. Your routine</h2>
+<div class="row"><label class="f">Plan name<input id="pn" value="My exam plan"></label><label class="f">Start date<input type="date" id="sd"></label><label class="f">Study hours per school day<input type="number" id="hr" min="1" max="12" value="4"></label></div>
+<div class="row"><label class="f">Wake-up time<input type="time" id="wk" value="06:00"></label><label class="f">Sleeping time<input type="time" id="bd" value="22:30"></label></div>
+<p class="mu" id="slp"></p>
+<h2 style="font-size:16px">Can your sleeping time be adjusted?</h2>
+<div class="opt"><label><input type="radio" name="adj" value="1" checked> Yes, a little before exams</label><label><input type="radio" name="adj" value="0"> No, keep it fixed</label></div>
+<p class="mu">If adjustable, the planner may trim up to 1 hour of sleep around exam days but never below 5 hours.</p>
+<h2 style="font-size:16px">When do you feel most active?</h2>
+<div class="opt"><label><input type="radio" name="en" value="morning" checked> Morning</label><label><input type="radio" name="en" value="evening"> Evening</label><label><input type="radio" name="en" value="night"> Night</label></div>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pyq" checked> Add optional PYQ (previous-year question paper) practice to my spare time</label>
+</div>
+<div id="err"></div>
+<button class="b" id="gen">Generate my study plan</button>
+</section>
+
+<section id="view" hidden></section>
+<footer>© 2026 FRZ Edu · FRZ StudyPlanner. Plans are saved on this device and optionally in your cloud sync.</footer>
+</div>
+
+<script>
+var CONFIG={SCRIPT_URL:'https://script.google.com/macros/s/AKfycbx4-41r2eFRHecb6IJ7Bpi5XWoYB0cvDU2MltHj59UE3jYfwt2g8Bj9sgWwfDos4anU/exec'};
+var KEY='frzstudyplanner',S={plans:[],cur:null,auth:null,del:[]};
+try{var r=localStorage.getItem(KEY);if(r)Object.assign(S,JSON.parse(r))}catch(e){}
+var $=function(i){return document.getElementById(i)},DAY=864e5,pad=function(n){return(n<10?'0':'')+n};
+function pd(s){return new Date(s+'T00:00:00')}
+function ds(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function add(s,n){var d=pd(s);d.setDate(d.getDate()+n);return ds(d)}
+function diff(a,b){return Math.round((pd(a)-pd(b))/DAY)}
+function tmin(s){var p=s.split(':');return +p[0]*60+ +p[1]}
+function tm(m){m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)}
+function fd(s){return pd(s).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var TODAY=ds(new Date()),timer=null;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(timer);timer=setTimeout(push,1500)}
+
+/* ---------- setup form ---------- */
+function addSub(v){v=v||{n:'',ch:10,pr:5,date:'',time:'10:00'};
+ var d=document.createElement('div');d.className='sr';
+ d.innerHTML='<div class="row"><label class="f" style="flex-basis:200px">Subject<input class="n" value="'+esc(v.n)+'" placeholder="e.g. Maths"></label><label class="f">Chapters<input class="ch" type="number" min="1" value="'+v.ch+'"></label><label class="f">Exam date<input class="dt" type="date" value="'+v.date+'"></label><label class="f">Exam time<input class="tm" type="time" value="'+v.time+'"></label><label class="f">Length (hrs)<input class="du" type="number" min="1" max="6" step="0.5" value="'+(v.du||3)+'"></label></div>'+
+ '<label class="f" style="margin-bottom:8px">Chapter names (optional, one per line)<textarea class="cn" rows="2" style="font:inherit;padding:9px;border:2px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);width:100%">'+esc(v.cn||'')+'</textarea></label><label class="f">Priority: <b class="pv">'+v.pr+'</b> / 10<input class="pr" type="range" min="1" max="10" value="'+v.pr+'"></label><button class="b alt sm rm" type="button" style="margin-top:8px">Remove</button>';
+ d.querySelector('.pr').oninput=function(e){d.querySelector('.pv').textContent=e.target.value};
+ d.querySelector('.rm').onclick=function(){if($('subs').children.length>1)d.remove()};
+ $('subs').appendChild(d)}
+function sleepInfo(){var w=tmin($('wk').value),b=tmin($('bd').value);if(b<=w)b+=1440;var s=(1440-(b-w))/60;
+ $('slp').innerHTML='You sleep about <b>'+s.toFixed(1)+' hours</b>.'+(s<5?' <span style="color:var(--rd)">That is under the healthy minimum of 5 hours.</span>':'');return s}
+function addEv(){var d=document.createElement('div');d.className='sr';d.innerHTML='<div class="row"><label class="f" style="flex-basis:180px">Program<input class="en" placeholder="e.g. Tuition"></label><label class="f">Date<input class="ed" type="date"></label><label class="f">From<input class="ef" type="time" value="17:00"></label><label class="f">To<input class="et" type="time" value="18:00"></label></div><label style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" class="ew"> Repeats every week on this day</label><button class="b alt sm" type="button">Remove</button>';d.querySelector('button').onclick=function(){d.remove()};$('evs').appendChild(d)}
+$('addE').onclick=addEv;$('addS').onclick=function(){addSub()};['wk','bd'].forEach(function(i){$(i).onchange=sleepInfo});
+$('sd').value=TODAY;addSub();sleepInfo();
+
+function readCfg(){var subs=[].map.call($('subs').children,function(d){return{n:d.querySelector('.n').value.trim(),ch:+d.querySelector('.ch').value,pr:+d.querySelector('.pr').value,date:d.querySelector('.dt').value,time:d.querySelector('.tm').value||'10:00',du:+d.querySelector('.du').value||3,cn:d.querySelector('.cn').value.split('\n').map(function(x){return x.trim()}).filter(Boolean)}});
+ var ss=$('ss').value||'09:00',se=$('se').value||'16:30',hm=$('hm').value||tm(tmin(se)+45);
+ var evs=[].map.call($('evs').children,function(d){return{title:d.querySelector('.en').value.trim()||'Program',date:d.querySelector('.ed').value,from:d.querySelector('.ef').value,to:d.querySelector('.et').value,weekly:d.querySelector('.ew').checked}}).filter(function(e){return e.date&&e.from&&e.to&&e.to>e.from});
+ return{name:$('pn').value.trim()||'My exam plan',start:$('sd').value,hours:+$('hr').value,wake:$('wk').value,bed:$('bd').value,adj:document.querySelector('[name=adj]:checked').value==='1',energy:document.querySelector('[name=en]:checked').value,pyq:$('pyq').checked,ss:ss,se:se,home:hm,buf:Math.max(0,+$('bf').value||0),hh:+$('hh').value||6,brk:Math.max(5,+$('bk').value||10),hol:[].map.call(document.querySelectorAll('[name=hl]:checked'),function(x){return+x.value}),evs:evs,subs:subs}}
+function validate(c){var e=[];if($('ss').value&&$('se').value&&$('se').value<=$('ss').value)e.push('School end time must be after the start time.');if(!c.start)e.push('Choose a start date.');if(!(c.hours>=1))e.push('Enter study hours per day.');
+ c.subs.forEach(function(s,i){var n=s.n||'Subject '+(i+1);if(!s.n)e.push('Name subject '+(i+1)+'.');if(!(s.ch>=1))e.push(n+': enter the number of chapters.');if(!s.date)e.push(n+': choose the exam date.');else if(c.start&&s.date<=c.start)e.push(n+': exam date must be after the start date.')});return e}
+
+/* ---------- planner engine ---------- */
+function build(c){
+ var subs=c.subs,idx=subs.map(function(s,i){return i}),warn=[],adv=[],days=[];
+ var last=subs.reduce(function(m,s){return s.date>m?s.date:m},'0000');
+ var wake=tmin(c.wake),bed=tmin(c.bed);if(bed<=wake)bed+=1440;var base=(1440-(bed-wake))/60;
+ var ss=tmin(c.ss),se=tmin(c.se),home=tmin(c.home),hs=home+c.buf,brk=c.brk,step=60+brk;
+ var peak={morning:480,evening:1020,night:1230}[c.energy],fh=Math.floor(c.hours),hh=Math.floor(c.hh);
+ function hol(d){return c.hol.indexOf(pd(d).getDay())>=0}
+ function evOn(d){return c.evs.filter(function(e){return e.date===d||(e.weekly&&d>e.date&&pd(d).getDay()===pd(e.date).getDay())})}
+ function cands(from,to,busy){var o=[],t=from;while(t+60<=to){var b=busy.filter(function(w){return t+60>w[0]&&t<w[1]})[0];if(b){t=b[1]+brk;continue}o.push(t);t+=step}return o}
+ function byT(a,b){return tmin(subs[a].time)-tmin(subs[b].time)}
+ var nd=diff(last,c.start)+1,pre=[0],sdc=cands(hs,bed,[]).length;
+ for(var k=0;k<nd;k++)pre.push(pre[k]+(hol(add(c.start,k))?hh:Math.min(fh,sdc)));
+ function capR(a,b){var x=diff(a,c.start),y=Math.min(diff(b,c.start),nd-1);return Math.max(1,pre[y+1]-pre[x])}
+ var totFree=Math.max(1,pre[nd]),totCh=0;subs.forEach(function(s){totCh+=s.ch});
+ var bpc=Math.max(1,Math.min(3,Math.floor(totFree*.5/totCh))),slack=1-totCh*bpc/totFree;
+ var Lrem=subs.map(function(s){return s.ch*bpc}),done=subs.map(function(){return 0}),acc=subs.map(function(){return .999999}),lrn=subs.map(function(){return[]}),pq=subs.map(function(){return''});
+ var dl=subs.map(function(s){return add(s.date,-Math.max(1,Math.min(8,Math.round(diff(s.date,c.start)*.2))))});
+ var TIPS=['Do the hardest block first while your mind is fresh.','Take your break away from the screen. Walk, stretch, drink water.','After each block, write 3 key points from memory without looking.','Keep your phone away during study blocks.','Explain the chapter aloud in simple words, as if teaching a friend.','Mark the topics you find hard and ask your teacher about them.'];
+ function chl(i,k){var n=subs[i].cn&&subs[i].cn[k-1];return'Ch '+k+(n?' - '+n:'')}
+ for(var di=0,d=c.start;d<=last;d=add(d,1),di++){
+  var td=idx.filter(function(i){return subs[i].date===d}).sort(byT),tr=idx.filter(function(i){return subs[i].date===add(d,1)}).sort(byT);
+  var hd=hol(d),full=hd||td.length>0,busy=[];
+  evOn(d).forEach(function(e){busy.push([tmin(e.from),tmin(e.to)])});
+  td.forEach(function(i){var s0=tmin(subs[i].time);busy.push([s0-20,s0+(subs[i].dur||3)*60+30])});
+  if(full)busy.push([780,840]);
+  var from=full?wake+30:hs,remB=Lrem.reduce(function(a,b){return a+b},0),crunch=remB>(pre[nd]-pre[di])*.85;
+  var cp=hd?hh:fh,extra=(c.adj&&crunch&&!td.length&&!tr.length)?Math.max(0,Math.min(1,base-5)):0,all=cands(from,bed,busy);
+  if(extra&&all.length<cp){var a2=cands(from,bed+extra*60,busy);if(a2.length>all.length){all=a2;cp++}else extra=0}else extra=0;
+  var sl;
+  if(tr.length)sl=all;
+  else if(td.length){var s0=tmin(subs[td[0]].time);sl=all.filter(function(x){return x<s0}).concat(all.filter(function(x){return x>=s0}).slice(0,cp))}
+  else sl=hd?all.slice().sort(function(a,b){return Math.abs(a+30-peak)-Math.abs(b+30-peak)}).slice(0,cp).sort(function(a,b){return a-b}):all.slice(0,cp);
+  if(extra&&(!sl.length||sl[sl.length-1]+60<=bed))extra=0;
+  var bedM=bed+extra*60;
+  var items=sl.map(function(t){var it={t:t};
+   if(tr.length){it.type='rev';it.g='n'}else if(td.length&&t<tmin(subs[td[0]].time)){it.type='rev';it.g='p'}return it});
+  [['n',tr[0]],['p',td[0]]].forEach(function(o){var g=items.filter(function(i){return i.g===o[0]});if(!g.length)return;
+   var s=o[1],fin=(o[0]==='n'&&g.length>1)?g.pop():null;
+   if(o[0]==='n'&&c.pyq&&g.length>=4){var pz=g.pop();pz.type='pyq';pz.s=s;pz.label='Solve one PYQ paper in exam time (optional)'}
+   g.forEach(function(it,j){var a=Math.floor(j*subs[s].ch/g.length)+1,b=Math.max(a,Math.floor((j+1)*subs[s].ch/g.length));it.s=s;it.label='Revise '+(a===b?chl(s,a):'Ch '+a+'-'+b)});
+   if(fin){fin.s=s;fin.label='Final recap of key points, then pack your exam kit'}});
+  var free=items.filter(function(i){return!i.type}),fi=0;
+  function give(i){var f=free[fi++];done[i]++;Lrem[i]--;var k=Math.ceil(done[i]/bpc),p=(done[i]-1)%bpc+1;f.type='study';f.s=i;f.label='Learn '+chl(i,k)+(bpc>1?' (part '+p+'/'+bpc+')':'');if(p===bpc)lrn[i].push({k:k,seen:d})}
+  var capT=pre[di+1]-pre[di];
+  idx.filter(function(i){return Lrem[i]>0&&subs[i].date>d}).sort(function(a,b){return subs[b].pr-subs[a].pr||(subs[a].date<subs[b].date?-1:1)}).forEach(function(i){
+   acc[i]+=Lrem[i]*capT/capR(d,d<=dl[i]?dl[i]:add(subs[i].date,-1));for(var n=Math.floor(acc[i]+1e-9);n>0&&fi<free.length&&Lrem[i]>0;n--){give(i);acc[i]--}});
+  for(var k=0;fi<free.length;fi++,k++){var f=free[fi],hit=null;
+   if(c.pyq&&k%2===1){var cand=idx.filter(function(i){return subs[i].date>d&&lrn[i].length>=Math.ceil(subs[i].ch/2)&&(pq[i]===''||diff(d,pq[i])>=(diff(subs[i].date,d)<=7?2:6))}).sort(function(a,b){return(pq[a]<pq[b]?-1:pq[a]>pq[b]?1:0)||subs[b].pr-subs[a].pr});
+    if(cand.length){hit=cand[0];pq[hit]=d;f.type='pyq';f.s=hit;f.label=(lrn[hit].length>=subs[hit].ch?'Practise a full PYQ paper':'Practise PYQs on the chapters done so far')+' (optional)'}}
+   if(hit===null){var best=null,sc=0;idx.forEach(function(i){if(subs[i].date<=d)return;lrn[i].forEach(function(o){if(o.seen===d)return;var v=(diff(d,o.seen)+1)*(1+subs[i].pr/10)*(1+8/Math.max(1,diff(subs[i].date,d)));if(v>sc){sc=v;best={i:i,o:o}}})});
+    if(best){best.o.seen=d;f.type='rev';f.s=best.i;f.label='Revise '+chl(best.i,best.o.k)}else{f.type='rest';f.label=idx.some(function(i){return subs[i].date>d})?'Free block: skim your next chapter'+(c.pyq?' or try a PYQ':''):'All exams done. Enjoy your rest!'}}}
+  td.forEach(function(i){items.push({t:tmin(subs[i].time),type:'exam',s:i,label:'EXAM'})});
+  if(!hd&&!td.length){items.push({t:ss,type:'school',label:'School '+tm(ss)+' - '+tm(se)});items.push({t:home,type:'school',label:'Reach home. Rest '+c.buf+' min, study starts at '+tm(hs)})}
+  evOn(d).forEach(function(e){items.push({t:tmin(e.from),type:'event',label:e.title+' ('+e.from+' - '+e.to+')'})});
+  items.sort(function(a,b){return a.t-b.t});
+  var spare=items.some(function(x){return(x.type==='rev'&&!x.g)||x.type==='pyq'});
+  var tip=td.length?'Exam day: eat light, skim only key points and reach the hall early.':tr.length?'Tomorrow is the exam. The daily limit is off today: all free time goes to revising '+subs[tr[0]].n+'. Finish on time and sleep well.':crunch?'You are behind schedule. Finish the chapters due first, then PYQs if time is left.':(hd&&di%2===0)?'Holiday: more topics today. Take a proper lunch break and a short walk.':(spare&&slack>.3&&di%3===0)?'Good pace. Use spare time for previous-year questions (PYQs).':TIPS[di%TIPS.length];
+  days.push({d:d,k:td.length?'Exam day':tr.length?'Day before exam':hd?'Holiday':'School day',items:items,sleep:+(base-extra).toFixed(1),bed:tm(bedM),tip:tip})}
+ idx.forEach(function(i){if(Lrem[i]>0)warn.push(subs[i].n+': '+Math.ceil(Lrem[i]/bpc)+' chapter(s) could not fit before the exam. Increase study hours, mark fewer holidays, or start earlier.')});
+ if(base<5)warn.push('Your sleep is under 5 hours. Please sleep earlier, tired students score lower.');
+ if(!sdc)warn.push('No study time is left on school days after you reach home plus the buffer. Reduce the buffer or move your sleeping time later.');
+ adv.push('School days: study starts at '+tm(hs)+' ('+tm(home)+' home + '+c.buf+' min rest) with '+brk+'-minute breaks. Holidays carry up to '+hh+' study hours, so more topics are covered there.');
+ if(slack>.4)adv.push('You have plenty of spare time (about '+Math.round(slack*100)+'% of your hours). Refer previous-year question papers (PYQs) while learning'+(c.pyq?'. Optional PYQ blocks are added to your spare slots.':'. Tick the PYQ option when creating a plan to add them to the schedule.'));
+ if(slack<.1)adv.push('Your plan is tight. Raise study hours or start earlier to leave room for revision.');
+ adv.push('Each chapter takes '+bpc+' block(s). Learned chapters come back in spaced revision rounds so older chapters are not forgotten.');
+ return{days:days,warn:warn,adv:adv}}
+
+/* ---------- plan view ---------- */
+function cur(){return S.plans.filter(function(p){return p.id===S.cur})[0]}
+function hue(i){return'hsl('+(i*53%360)+',65%,45%)'}
+function stats(p){var n=0,dn=0;p.days.forEach(function(d){d.items.forEach(function(it){if(it.type==='study'||it.type==='rev'){n++;if(it.done)dn++}})});return{n:n,dn:dn}}
+function render(){
+ var p=cur();$('setup').hidden=!!p;$('view').hidden=!p;fillSel();if(!p)return;
+ var s=stats(p),pc=s.n?Math.round(s.dn/s.n*100):0,sb=p.cfg.subs;
+ var h='<h1>'+esc(p.name)+'</h1><div class="card"><div class="row"><b>'+pc+'% done</b><span class="mu">'+s.dn+' of '+s.n+' study blocks</span></div><div class="bar"><i style="width:'+pc+'%"></i></div>'+
+ '<div class="row" style="margin-top:12px"><button class="b" id="pdf">Export PDF report</button><button class="b alt" id="del">Delete plan</button></div></div>';
+ p.warn.forEach(function(w){h+='<div class="warn">'+esc(w)+'</div>'});(p.adv||[]).forEach(function(a){h+='<div class="ok">'+esc(a)+'</div>'});
+ if(p.cfg.adj)h+='<div class="ok">Sleep is adjustable: it is trimmed only on crunch days, never before an exam, and never below 5 hours.</div>';
+ h+='<div class="card"><h2>Exam timetable</h2><div class="sc"><table><tr><th>Date</th><th>Time</th><th>Subject</th><th>Priority</th></tr>';
+ sb.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return(a.x.date+a.x.time)<(b.x.date+b.x.time)?-1:1}).forEach(function(o){h+='<tr><td>'+fd(o.x.date)+'</td><td>'+o.x.time+'</td><td><span class="dot" style="background:'+hue(o.i)+'"></span>'+esc(o.x.n)+'</td><td>'+o.x.pr+'/10</td></tr>'});
+ h+='</table></div></div>';
+ p.days.forEach(function(d,di){h+='<div class="card day'+(d.d===TODAY?' td':'')+'"><h3><span>'+fd(d.d)+(d.d===TODAY?' · Today':'')+(d.k?' · '+d.k:'')+'</span><span class="mu">Sleep '+d.sleep+'h · bed '+d.bed+'</span></h3>';
+  d.items.forEach(function(it,ii){var rev=it.type==='rev',ex=it.type==='exam',sub=it.s!==undefined?p.cfg.subs[it.s].n:'';
+   h+='<div class="it'+(it.done?' dn':'')+'"><span class="t">'+tm(it.t)+'</span>'+(it.type==='study'||rev||it.type==='pyq'?'<input type="checkbox" data-d="'+di+'" data-i="'+ii+'" '+(it.done?'checked':'')+' aria-label="Mark done">':'<span style="width:13px"></span>')+
+   '<span class="g">'+(sub?'<span class="dot" style="background:'+hue(it.s)+'"></span>'+esc(sub)+' · ':'')+it.label+'</span>'+(rev?'<span class="tag">Revise</span>':'')+(it.type==='pyq'?'<span class="tag" style="background:var(--ln);color:var(--ink)">Optional</span>':'')+(it.type==='event'?'<span class="tag" style="background:var(--ln);color:var(--ink)">Reserved</span>':'')+(ex?'<span class="tag ex">Exam</span>':'')+'</div>'});
+  h+=(d.tip?'<p class="mu" style="margin:8px 0 0">Tip: '+esc(d.tip)+'</p>':'')+'</div>'});
+ $('view').innerHTML=h;$('pdf').onclick=pdf;$('del').onclick=function(){if(confirm('Delete this plan?')){S.del.push(p.id);S.plans=S.plans.filter(function(x){return x!==p});S.cur=S.plans[0]?S.plans[0].id:null;persist();render()}};
+ $('view').onchange=function(e){var t=e.target;if(t.dataset.d===undefined)return;p.days[+t.dataset.d].items[+t.dataset.i].done=t.checked;p.upd=Date.now();persist();render()}}
+function fillSel(){var o=S.plans.map(function(p){return'<option value="'+p.id+'"'+(p.id===S.cur?' selected':'')+'>'+esc(p.name)+'</option>'}).join('');$('plans').innerHTML=o||'<option>No plans yet</option>';$('plans').hidden=!S.plans.length}
+$('plans').onchange=function(){S.cur=this.value;persist();render()};
+$('newB').onclick=function(){S.cur=null;render()};
+$('gen').onclick=function(){var c=readCfg(),e=validate(c);
+ $('err').innerHTML=e.map(function(x){return'<div class="warn">'+esc(x)+'</div>'}).join('');if(e.length)return;
+ var b=build(c),p={id:'p'+Date.now().toString(36),name:c.name,cfg:c,days:b.days,warn:b.warn,upd:Date.now()};S.plans.unshift(p);S.cur=p.id;persist();render();scrollTo(0,0)};
+
+/* ---------- PDF ---------- */
+function logo(doc,x,y,s){doc.setFillColor(242,182,60);doc.roundedRect(x,y,s*2.6,s,s*.2,s*.2,'F');doc.setTextColor(20,32,51);doc.setFont('helvetica','bold');doc.setFontSize(s*.5);doc.text('FRZ EDU',x+s*1.3,y+s*.65,{align:'center'})}
+function pdf(){var p=cur(),J=window.jspdf;if(!J){alert('PDF library could not load. Check your internet and try again.');return}
+ var doc=new J.jsPDF({unit:'pt',format:'a4'}),sb=p.cfg.subs,s=stats(p);
+ logo(doc,40,34,30);doc.setTextColor(20,32,51);doc.setFontSize(20);doc.text('Study Plan: '+p.name,40,96);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(86,97,118);
+ doc.text('Start '+p.cfg.start+' · '+p.cfg.hours+' study hrs/day · Wake '+p.cfg.wake+' · Bed '+p.cfg.bed+' · Sleep '+(p.cfg.adj?'adjustable (min 5h)':'fixed')+' · Most active: '+p.cfg.energy,40,112);
+ doc.text('Progress: '+s.dn+' of '+s.n+' study blocks completed',40,126);var ay=140;(p.adv||[]).forEach(function(a){var L=doc.splitTextToSize('Advice: '+a,500);doc.text(L,40,ay);ay+=L.length*11});
+ function foot(){var n=doc.internal.getCurrentPageInfo().pageNumber,W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  doc.setDrawColor(220,223,230);doc.line(40,H-44,W-40,H-44);logo(doc,40,H-38,16);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(86,97,118);
+  doc.text('© 2026 FRZ Edu · Generated through FRZ StudyPlanner',90,H-26);doc.text('Page '+n,W-40,H-26,{align:'right'})}
+ var hd={fillColor:[11,122,92],textColor:255},o={theme:'grid',headStyles:hd,styles:{fontSize:9,cellPadding:4},margin:{bottom:56},didDrawPage:foot};
+ doc.autoTable(Object.assign({startY:ay+6,head:[['Exam date','Time','Subject','Chapters','Priority']],body:sb.slice().sort(function(a,b){return(a.date+a.time)<(b.date+b.time)?-1:1}).map(function(x){return[x.date,x.time,x.n,x.ch,x.pr+'/10']})},o));
+ var body=p.days.map(function(d){return[fd(d.d)+(d.k?'\n'+d.k:'')+'\nSleep '+d.sleep+'h\nBed '+d.bed,d.items.map(function(it){var sub=it.s!==undefined?sb[it.s].n+' - ':'';return(['school','event','exam'].indexOf(it.type)>=0?'':(it.done?'[x] ':'[ ] '))+tm(it.t)+'  '+sub+it.label}).join('\n')+(d.tip?'\nTip: '+d.tip:'')]});
+ doc.autoTable(Object.assign({startY:doc.lastAutoTable.finalY+20,head:[['Day','Schedule']],body:body,columnStyles:{0:{cellWidth:90,fontStyle:'bold'}}},o));
+ doc.save('FRZ-StudyPlan-'+p.name.replace(/[^\w]+/g,'-')+'.pdf')}
+
+/* ---------- cloud sync (Google Apps Script + Sheets) ---------- */
+function cfgOk(){return/^https:\/\/script\.google\.com\//.test(CONFIG.SCRIPT_URL)}
+function api(b){return fetch(CONFIG.SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function sha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return[].map.call(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')})}
+function push(){if(!S.auth||!cfgOk())return;var pl=S.plans.map(function(p){return{id:p.id,name:p.name,upd:p.upd,json:JSON.stringify(p)}}).concat(S.del.map(function(id){return{id:id,deleted:true,upd:Date.now()}}));
+ api({action:'save',email:S.auth.email,hash:S.auth.hash,plans:pl}).then(function(r){$('cloudStat').textContent=r.ok?'Synced at '+new Date().toLocaleTimeString():'Sync problem: '+(r.error||'unknown');if(r.ok){S.del=[];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}).catch(function(){$('cloudStat').textContent='Offline. Will sync on the next change.'})}
+function cloudUI(){$('cloudMsg').textContent=cfgOk()?(S.auth?'Signed in as '+S.auth.email+'. Changes sync automatically.':'Sign in to save your plans online and open them on any device.'):'Cloud sync is not set up yet. The site owner needs to paste the Apps Script URL into CONFIG.SCRIPT_URL.';
+ $('login').hidden=!!S.auth;$('logout').hidden=!S.auth;$('em').disabled=$('pw').disabled=!!S.auth||!cfgOk()}
+$('cloudB').onclick=function(){$('cloud').hidden=!$('cloud').hidden;cloudUI()};
+$('login').onclick=function(){var em=$('em').value.trim().toLowerCase(),pw=$('pw').value;
+ if(!cfgOk())return;if(!em||pw.length<4){$('cloudStat').textContent='Enter your email and a passcode of 4 or more characters.';return}
+ $('cloudStat').textContent='Signing in…';
+ sha(em+':'+pw+':frzedu').then(function(h){return api({action:'load',email:em,hash:h}).then(function(r){
+  if(!r.ok){$('cloudStat').textContent=r.error==='auth'?'Wrong passcode for this email.':'Could not sign in: '+(r.error||'unknown');return}
+  S.auth={email:em,hash:h};
+  (r.plans||[]).forEach(function(c){if(c.deleted){S.plans=S.plans.filter(function(x){return x.id!==c.id});return}var rp;try{rp=JSON.parse(c.json)}catch(e){return}
+   var l=S.plans.filter(function(x){return x.id===c.id})[0];if(!l)S.plans.push(rp);else if((rp.upd||0)>(l.upd||0))S.plans[S.plans.indexOf(l)]=rp});
+  S.plans.sort(function(a,b){return(b.upd||0)-(a.upd||0)});if(!cur()&&S.plans.length)S.cur=S.plans[0].id;
+  persist();cloudUI();render();$('cloudStat').textContent='Signed in. '+S.plans.length+' plan(s) available.'})}).catch(function(){$('cloudStat').textContent='Could not reach the server.'})};
+$('logout').onclick=function(){S.auth=null;persist();cloudUI();$('cloudStat').textContent='Signed out.'};
+if(S.cur&&!cur())S.cur=null;render();
+</script>
+</body>
+</html>
